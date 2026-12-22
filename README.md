@@ -1,4 +1,4 @@
-version 1.5
+version 1.6
 
 This little js app get the most urgent cards from alll the boards you are in in Trello and show them on just one list, ordered by due date, so you can focus on the most urgent tasks.
 
@@ -45,17 +45,6 @@ Static client-side app (jQuery, plain `<script>` tags, no build step). Everythin
 - `js/trello2day.js`: loader for the "cards from a named list" pages.
 - `js/todo.js`, `js/by-list.js`, `js/backlog.js`, `js/people.js`: one script per page (`by-list.js` serves both Inbox and Waiting).
 - `js/mock/trello-mock.js`: Trello mock for development (see below).
-
-# Status
-
-Version 1.5. A refactor of `web/js` is in progress and will be released as 1.6:
-
-- [x] Phase 1: dead code removed, implicit globals declared, loading placeholders in the board/list caches, safer error messages.
-- [x] Phase 2: `trello2day.js` split into `js/lib/*` and a shared `initPage()`.
-- [x] Phase 3: a single card renderer, shared counters and filters, Inbox and Waiting merged into `by-list.js`, overdue cards on `/people` classified correctly.
-- [ ] Phase 4: update `CLAUDE.md` and `config.js.dist` to match.
-
-There are no automated tests; use the Trello mock to check the pages.
 
 # Development
 

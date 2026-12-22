@@ -2,6 +2,8 @@ const trellokey = 'YOUR API KEY'; // https://trello.com/app-key
 
 const noFutureDays = 14;
 const scrumPoints = 1;
+const enablePostpone = 1;           // Show the +7d button on cards (needs Trello write permission)
+// const organization = 'myteam';   // Optional: fixes the Team used by people.html
 
 const COL_INBOX = "INBOX";
 const COL_WAITING = "Waiting";
