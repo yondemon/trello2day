@@ -1,18 +1,15 @@
-$.getScript("https://trello.com/1/client.js?key=" + trellokey, function () {
-  console.log("Trello Client Script loaded.");
+initPage({
+  onReady: function () {
+    loadWaiting();
 
-  authorizeTrello();
-
-  loadWaiting();
-
-  $("#msg").append('<div id="scrumBoard" class=""></div>');
-  $("#scrumBoard").append('<span id="totalTask">0</span>');
-  $("#list-boards").on("click", "input[type=checkbox]", selectedBoard);
-});
-
-$("#reloadCards").click(function () {
-  setStatus("WARN", "Loading...");
-  loadWaiting();
+    $("#msg").append('<div id="scrumBoard" class=""></div>');
+    $("#scrumBoard").append('<span id="totalTask">0</span>');
+    $("#list-boards").on("click", "input[type=checkbox]", selectedBoard);
+  },
+  onReload: function () {
+    setStatus("WARN", "Loading...");
+    loadWaiting();
+  },
 });
 
 const printCard = (card, board) => {

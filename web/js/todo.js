@@ -212,11 +212,14 @@ function checkWritePermission() {
   );
 }
 
-$.getScript("https://trello.com/1/client.js?key=" + trellokey, function () {
-  console.log("Trello Client Script loaded.");
+initPage({
+  onReady: onTodoReady,
+  onReload: function () {
+    loadCards("RELOAD");
+  },
+});
 
-  authorizeTrello();
-
+function onTodoReady() {
   $.when(loadBoards()).then(function (data) {
     loadCards("LOAD");
   });
@@ -268,11 +271,7 @@ $.getScript("https://trello.com/1/client.js?key=" + trellokey, function () {
       );
     });
   }
-});
-
-$("#reloadCards").click(function () {
-  loadCards("RELOAD");
-});
+}
 
 function appendStatusList(idList, listNameSlug, listName) {
   const itemStr =

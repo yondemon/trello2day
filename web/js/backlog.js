@@ -1,14 +1,9 @@
-$.getScript("https://trello.com/1/client.js?key=" + trellokey, function () {
-  console.log("Trello Client Script loaded.");
-
-  authorizeTrello();
-
-  loadBacklogs();
-});
-
-$("#reloadCards").click(function () {
-  setStatus("WARN", "Loading...");
-  loadBacklogs();
+initPage({
+  onReady: loadBacklogs,
+  onReload: function () {
+    setStatus("WARN", "Loading...");
+    loadBacklogs();
+  },
 });
 
 function loadBacklogs() {

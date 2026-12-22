@@ -1,16 +1,11 @@
 let organization;
 
-$.getScript("https://trello.com/1/client.js?key=" + trellokey, function () {
-  console.log("Trello Client Script loaded.");
-
-  authorizeTrello();
-
-  loadTeam();
-});
-
-$("#reloadCards").click(function () {
-  var person = $("#opt-member").val();
-  loadCards("RELOAD " + $("#opt-member option:selected").text(), person);
+initPage({
+  onReady: loadTeam,
+  onReload: function () {
+    var person = $("#opt-member").val();
+    loadCards("RELOAD " + $("#opt-member option:selected").text(), person);
+  },
 });
 
 $("#opt-organization").change(function () {
