@@ -54,10 +54,7 @@ function loadCards(strMsg, personId) {
           slug: typeof listName !== "undefined" ? slugify(listName) : "-",
         };
 
-        var boardObj = {
-          id: item.idBoard,
-          name: getBoardName(item.idBoard),
-        };
+        var boardObj = getBoardInfo(item.idBoard);
 
         renderCard(item, boardObj, { list, itemClass, showCreationDate: false });
       });

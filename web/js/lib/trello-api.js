@@ -113,6 +113,18 @@ function loadTeam() {
   }
 }
 
+// Datos del tablero para pintar sus tarjetas: { id, name, prefs }.
+// prefs es undefined mientras el tablero se está cargando (getBoardData pinta
+// entonces las tarjetas ya creadas cuando llega la respuesta).
+function getBoardInfo(idBoard) {
+  const data = getBoardData(idBoard);
+  return {
+    id: idBoard,
+    name: data ? data.name : "-",
+    prefs: data ? data.prefs : undefined,
+  };
+}
+
 function getBoardName(idBoard) {
   const data = getBoardData(idBoard);
   if (data != null) {
@@ -126,8 +138,6 @@ function getBoardData(idBoard) {
   if (cached && cached.loading) return null;
   const boardFound = cached || findObjectByAttribute(board, "id", idBoard);
   if (boardFound !== false) {
-    colorCardByBoard(boardFound);
-
     return boardFound;
   } else {
 

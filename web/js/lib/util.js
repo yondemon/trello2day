@@ -9,7 +9,11 @@ function findObjectByAttribute(items, attribute, value) {
   return false;
 }
 
+const slugCache = new Map();
+
 function slugify(str) {
+  const original = str;
+  if (slugCache.has(original)) return slugCache.get(original);
   str = str.replace(/^\s+|\s+$/g, ""); // trim
   str = str.toLowerCase();
 
@@ -25,6 +29,7 @@ function slugify(str) {
     .replace(/\s+/g, "-") // collapse whitespace and replace by -
     .replace(/-+/g, "-"); // collapse dashes
 
+  slugCache.set(original, str);
   return str;
 }
 

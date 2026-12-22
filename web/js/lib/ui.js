@@ -20,13 +20,17 @@ function updateCardsList(idList, slug, name) {
     .attr("data-listslug", slug);
 }
 
-function colorCardByBoard(board) {
-  if (board.prefs.backgroundTopColor) {
-    $(`.card[data-boardid=${board.id}]`).css({
-      backgroundColor: board.prefs.backgroundTopColor,
-      color: getCorrectTextColor(board.prefs.backgroundTopColor),
+function applyBoardColor($cards, prefs) {
+  if (prefs && prefs.backgroundTopColor) {
+    $cards.css({
+      backgroundColor: prefs.backgroundTopColor,
+      color: getCorrectTextColor(prefs.backgroundTopColor),
     });
   }
+}
+
+function colorCardByBoard(board) {
+  applyBoardColor($(`.card[data-boardid=${board.id}]`), board.prefs);
 }
 
 const applyFilter = (attr, value, checked) => {
@@ -133,6 +137,7 @@ function renderCard(card, board, options = {}) {
     daysLate = null,
     postpone = false,
     updateTotal = true,
+    append = true,
   } = options;
 
   const itemCreationDate = new Date(1000 * parseInt(card.id.substring(0, 8), 16));
@@ -234,11 +239,15 @@ function renderCard(card, board, options = {}) {
   $card.append($header);
   $card.append($body);
 
-  // Append to DOM and update
-  $("#list").append($card);
-  if (board.prefs) colorCardByBoard(board);
+  // El color se aplica a esta tarjeta; con append: false el llamador la
+  // inserta (p. ej. todas juntas en un DocumentFragment) y la tarjeta se devuelve.
+  applyBoardColor($card, board.prefs);
 
-  if (updateTotal) $("#totalTask").html($("#list li").length);
+  if (append) {
+    $("#list").append($card);
+    if (updateTotal) $("#totalTask").html($("#list li").length);
+  }
+  return $card;
 }
 
 let setStatus = (status, msg = "") => {

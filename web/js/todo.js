@@ -43,7 +43,7 @@ function registerListStatus(idList, listName) {
 function renderTodoCard(item, board, itemClass, itemDueDate) {
   const listName = getListName(item.idList);
   registerListStatus(item.idList, listName);
-  renderCard(item, board, {
+  return renderCard(item, board, {
     list: { id: item.idList, name: listName, slug: slugify(listName) },
     itemClass,
     sortKey: itemDueDate.getTime(),
@@ -51,17 +51,28 @@ function renderTodoCard(item, board, itemClass, itemDueDate) {
     showId: true,
     daysLate: calcDaysLate(itemDueDate),
     postpone: !!enablePostpone,
-    updateTotal: false,
+    append: false,
   });
 }
 
-function getTodoBoard(idBoard) {
-  const data = getBoardData(idBoard);
-  return {
-    id: idBoard,
-    name: data ? data.name : "-",
-    prefs: data ? data.prefs : undefined,
-  };
+// Cuenta las tarjetas por tablero mientras se pintan, sin consultar el DOM.
+function addToBoardCounts(boardCounts, board, itemClass) {
+  let entry = boardCounts.get(board.id);
+  if (!entry) {
+    entry = { board, counts: { total: 0, late: 0, today: 0, future: 0 } };
+    boardCounts.set(board.id, entry);
+  }
+  entry.counts.total++;
+  if (itemClass === "latetask") entry.counts.late++;
+  else if (itemClass === "todaytask") entry.counts.today++;
+  else entry.counts.future++;
+}
+
+function printBoardCounts(boardCounts) {
+  boardCounts.forEach(({ board, counts }) => {
+    printBoardListItem(null, board, counts, { showReload: true });
+  });
+  sortCardsDOM($("#list-boards").children(), "DESC");
 }
 
 function countBoardCards(boardId, onlyShown = false) {
@@ -101,7 +112,8 @@ function reloadBoard(boardId) {
     "/boards/" + boardId + "/cards/open?fields=all&list=true&list_fields=all",
     function (data) {
       const timeWindows = createTimeWindows();
-      const board = getTodoBoard(boardId);
+      const board = getBoardInfo(boardId);
+      const fragment = document.createDocumentFragment();
 
       data
         .filter(item => item.due !== null && !item.dueComplete)
@@ -109,8 +121,9 @@ function reloadBoard(boardId) {
         .forEach(function (item) {
           const itemDueDate = new Date(item.due);
           const { itemClass } = classifyTask(itemDueDate.getTime(), timeWindows);
-          renderTodoCard(item, board, itemClass, itemDueDate);
+          fragment.appendChild(renderTodoCard(item, board, itemClass, itemDueDate)[0]);
         });
+      $("#list")[0].appendChild(fragment);
 
       printBoardListItem(null, board, countBoardCards(boardId), { showReload: true });
 
@@ -398,6 +411,11 @@ function loadCards(strMsg) {
       // Create time windows for classification
       const timeWindows = createTimeWindows();
 
+      // Las tarjetas se crean sin tocar el DOM y se insertan todas juntas; los
+      // contadores por tablero se acumulan aquí y se pintan una sola vez.
+      const fragment = document.createDocumentFragment();
+      const boardCounts = new Map();
+
       // Process each task
       $.each(todoTasks, function (id, item) {
         const itemDueDate = new Date(item.due);
@@ -413,13 +431,14 @@ function loadCards(strMsg) {
         const scrumData = scrumPoints ? parseScrumPoints(item.name) : null;
         accumulateCounts(countsToAdd, scrumData, timeWindows, itemDueDateTime);
 
-        var board = getTodoBoard(item.idBoard);
+        var board = getBoardInfo(item.idBoard);
 
-        renderTodoCard(item, board, itemClass, itemDueDate);
-
-        printBoardListItem(null, board, countBoardCards(board.id), { showReload: true });
-        sortCardsDOM($("#list-boards").children(), "DESC");
+        fragment.appendChild(renderTodoCard(item, board, itemClass, itemDueDate)[0]);
+        addToBoardCounts(boardCounts, board, itemClass);
       });
+
+      $("#list")[0].appendChild(fragment);
+      printBoardCounts(boardCounts);
 
       // Update UI
       updateStatusDisplay();
