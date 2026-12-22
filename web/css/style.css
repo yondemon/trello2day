@@ -199,6 +199,10 @@ ul#list-backlogs input[type="checkbox"] {
   overflow: hidden;
 }
 
+#list li.card[hidden] {
+  display: none;
+}
+
 #list-boards li.alert,
 #list-backlogs li.alert {
   background-color: #ffc5c5;

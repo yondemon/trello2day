@@ -33,8 +33,14 @@ function colorCardByBoard(board) {
   applyBoardColor($(`.card[data-boardid=${board.id}]`), board.prefs);
 }
 
+// Mostrar/ocultar con la propiedad hidden y la clase show. No se usa
+// .toggle() de jQuery: lee estilos calculados elemento a elemento y fuerza un
+// recálculo de layout por tarjeta.
 const applyFilter = (attr, value, checked) => {
-  $(`li.card[${attr}="${value}"]`).toggleClass("show", checked).toggle(checked);
+  document.querySelectorAll(`li.card[${attr}="${value}"]`).forEach((li) => {
+    li.hidden = !checked;
+    li.classList.toggle("show", checked);
+  });
   $("#totalTask").html($("li.card.show").length);
 };
 
