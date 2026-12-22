@@ -38,12 +38,12 @@ function buildCardHTML(item, board, itemClass, listName, listNameSlug, itemDueDa
   return (
     `<li class="card ${listNameSlug} show" data-listid="${item.idList}" data-boardid="${board.id}" data-sortkey="${itemDueDate.getTime()}">` +
     "<div class='card-header'>" +
-    `  <span class="board board-${board.id}"><a href="http://trello.com/b/${board.id}/"${titleAttr(boardName.title)}>${boardName.text}</a></span>` +
-    `  <span class="badge list list-${item.idList} ${listNameSlug}">${listName}</span>` +
+    `  <span class="board board-${board.id}"><a href="https://trello.com/b/${board.id}/"${titleAttr(boardName.title)}>${escapeHtml(boardName.text)}</a></span>` +
+    `  <span class="badge list list-${item.idList} ${listNameSlug}">${escapeHtml(listName)}</span>` +
     `  <span class="id">#${item.idShort}</span>` +
     "</div>" +
     `<div class="card-body ${itemClass}">` +
-    `  <h2><a href="http://trello.com/c/${item.id}" target="_blank">${item.name}</a></h2>` +
+    `  <h2><a href="https://trello.com/c/${item.id}" target="_blank" rel="noopener">${escapeHtml(item.name)}</a></h2>` +
     "  <div class='badges'>" +
     `   <span class='badge date'>${formatDate(itemDueDate)}   [${daysLate}]</span>` +
     (enablePostpone ? `   <button class="btn-postpone" data-cardid="${item.id}" data-due="${item.due}">+7d</button>` : "") +
@@ -280,7 +280,7 @@ function appendStatusList(idList, listNameSlug, listName) {
     '"><input type="checkbox" data-slug="' +
     listNameSlug +
     '" checked/><span class="list-name">' +
-    listName +
+    escapeHtml(listName) +
     "</span></li>";
   $("#list-status").append(itemStr);
 }

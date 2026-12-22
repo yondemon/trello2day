@@ -59,7 +59,7 @@ function printBacklogList(list, board) {
 
   var itemStr =
     `<li data-count="${count}" class="${count > BACKLOG_ALERT_THRESHOLD ? "alert" : ""}">` +
-    `<a href="http://trello.com/b/${board.id}/"${titleAttr(boardName.title)}>${boardName.text}</a>` +
+    `<a href="https://trello.com/b/${board.id}/"${titleAttr(boardName.title)}>${escapeHtml(boardName.text)}</a>` +
     ` [<span class="board-${board.id}-count">${count}</span>]</li>`;
 
   $("#list-backlogs").append(itemStr);

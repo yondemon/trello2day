@@ -65,7 +65,7 @@ function getListName(idList) {
       const slug = slugify(data.name);
 
       $(".list-" + idList)
-        .html(data.name)
+        .text(data.name)
         .addClass(`list-${slug}`);
 
       updateCardsList(idList, slug, data.name);
@@ -83,7 +83,7 @@ function loadBoards(filter = {}) {
     board = data;
 
     $.each(data, function (index, value) {
-      $(".board-" + this.id).html(this.name);
+      $(".board-" + this.id).text(this.name);
     });
   };
 
@@ -181,7 +181,7 @@ function getBoardData(idBoard) {
 
       colorCardByBoard(boardFound);
 
-      $(`.board-${idBoard}`).html(boardFound.name);
+      $(`.board-${idBoard}`).text(boardFound.name);
 
       return board[idBoard];
     });
@@ -349,7 +349,10 @@ const truncateName = (name, maxLength = BOARD_NAME_MAX_LENGTH) =>
     ? { text: name.slice(0, maxLength) + "...", title: name }
     : { text: name, title: null };
 
-const titleAttr = (title) => (title ? ` title="${title}"` : "");
+const escapeHtml = (str) =>
+  String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const titleAttr = (title) => (title ? ` title="${escapeHtml(title)}"` : "");
 
 const buildBoardCountHTML = (counts) => {
   const subs = [
@@ -371,14 +374,19 @@ const printBoardListItem = (list, board, rawCounts, options = {}) => {
   const $placeholder = $(".board-" + board.id + "-count");
   if ($placeholder.length == 0) {
     const boardName = truncateName(board.name);
-    const $item = $(
-      `<li>` +
-        `<input type="checkbox" data-id="${board.id}" checked/>` +
-        `<a href="http://trello.com/b/${board.id}/">` +
-        `<span class="board-${board.id}"${titleAttr(boardName.title)}>${boardName.text}</span></a>` +
-        `[<span class="board-${board.id}-count"></span>]` +
-        reloadBtn +
-        `</li>`
+    const $label = $("<label>")
+      .attr("for", `board-list-${board.id}`)
+      .addClass(`board-${board.id}`)
+      .text(boardName.text);
+    if (boardName.title) $label.attr("title", boardName.title);
+    const $item = $("<li>").append(
+      $("<input>", { type: "checkbox", id: `board-list-${board.id}`, checked: true })
+        .attr("data-id", board.id),
+      $("<a>", { href: `https://trello.com/b/${board.id}/` }).append($label),
+      "[",
+      $("<span>").addClass(`board-${board.id}-count`),
+      "]",
+      reloadBtn
     );
     $item.data("sortkey", counts.total);
     if (counts.total > ALERT_THRESHOLD) $item.addClass("alert");
@@ -452,7 +460,7 @@ function renderCard(card, board, options = {}) {
     .addClass(`board board-${board.id}`)
     .append(
       $("<a>")
-        .attr("href", `http://trello.com/b/${board.id}/`)
+        .attr("href", `https://trello.com/b/${board.id}/`)
         .attr("title", boardName.title)
         .text(boardName.text)
     );
@@ -477,7 +485,7 @@ function renderCard(card, board, options = {}) {
   $body.append(
     $("<h2>").append(
       $("<a>")
-        .attr("href", `http://trello.com/c/${card.id}`)
+        .attr("href", `https://trello.com/c/${card.id}`)
         .attr("target", "_blank")
         .text(card.name)
     )
@@ -540,7 +548,7 @@ function loadCardsFromNamedList(colName, renderFn, onComplete) {
             missingBoards.forEach((b) => {
               $("#list-boards").append(
                 $('<li class="no-list-board">').append(
-                  $("<a>").attr("href", "http://trello.com/b/" + b.id + "/").text(b.name)
+                  $("<a>").attr("href", "https://trello.com/b/" + b.id + "/").text(b.name)
                 )
               );
             });
