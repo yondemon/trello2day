@@ -256,6 +256,25 @@ function renderCard(card, board, options = {}) {
   return $card;
 }
 
+// Turns what a Trello error returns (a jqXHR, a string or another object) into
+// readable text. Always plain text: use it with .text().
+const describeError = (err) => {
+  if (typeof err === "string" && err) return err;
+  if (err && typeof err === "object" && "status" in err) {
+    const status = Number(err.status);
+    if (status === 0) return "Cannot connect to Trello.";
+    if (status === 401)
+      return "Trello does not recognize you: the token has expired (it lasts 30 days) or lacks permission. Reload the page and authorize again.";
+    if (status === 404) return "Trello cannot find the resource (was a board or list deleted?).";
+    if (status === 429) return "Too many requests to Trello. Wait a few seconds and press ↻.";
+    if (status >= 500) return `Trello is unavailable right now (error ${status}).`;
+    const detail = String(err.responseText || err.statusText || "").slice(0, 120);
+    return detail ? `Error ${status}: ${detail}` : `Trello error ${status}.`;
+  }
+  if (err && err.message) return String(err.message);
+  return "Unknown Trello error.";
+};
+
 let setStatus = (status, msg = "") => {
   const statusElement = document.getElementById("status");
   switch (status) {

@@ -42,7 +42,7 @@ function loadBacklogs() {
     })
     .fail(function (error) {
       console.error("Error loading boards:", error);
-      setStatus("KO", "Error loading backlogs: " + error);
+      setStatus("KO", "Error loading backlogs: " + describeError(error));
     });
 }
 

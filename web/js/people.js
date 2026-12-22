@@ -20,7 +20,7 @@ $("#opt-member").change(function () {
 
 function loadCards(strMsg, personId) {
   Trello.get(
-    "/members/" + personId + "?cards=open",
+    "/members/" + personId + "?fields=id&cards=open&card_fields=" + CARD_FIELDS,
     function (data) {
       $("#msg").text(strMsg + " OK");
       $("#list").html("");
@@ -61,10 +61,10 @@ function loadCards(strMsg, personId) {
 
       $("#msg").append(": LOADED " + $("#list").children().length + " tasks");
     },
-    function (msg) {
-      console.log("ERROR getting");
-      $("#msg").text("Error " + msg);
-      setStatus("KO", "Error " + msg);
+    function (error) {
+      console.error("Error loading cards:", error);
+      $("#msg").text(describeError(error));
+      setStatus("KO", describeError(error));
     }
   );
 }

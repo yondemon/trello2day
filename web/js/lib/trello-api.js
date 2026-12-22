@@ -1,5 +1,8 @@
 // Acceso a la API de Trello y cachés de tableros/listas.
 
+// Campos de tarjeta que usa la app; se piden solo estos en vez de fields=all.
+const CARD_FIELDS = "id,idShort,name,due,dueComplete,idList,idBoard";
+
 let board = {};
 let list = {};
 
@@ -54,7 +57,7 @@ function getListName(idList) {
 function loadBoards(filter = {}) {
   if (filter.organization) {
     Trello.get(
-      `/organizations/${filter.organization}/boards?filter=open`,
+      `/organizations/${filter.organization}/boards?filter=open&fields=id`,
       (orgBoards) => {
         organizationBoards = orgBoards.map((item) => item.id);
       }
@@ -94,7 +97,7 @@ function loadTeam() {
   //https://api.trello.com/1/organizations/publicorg?members=all&member_fields=username,fullName&fields=name,desc&key=[application_key]&token=[optional_auth_token]
   if (typeof organization !== "undefined") {
     Trello.get(
-      `/organizations/${organization}/members/all`,
+      `/organizations/${organization}/members/all?fields=id,fullName`,
       function (data) {
 
         const optmember = $("#opt-member");
@@ -168,7 +171,7 @@ function cacheListsFromBoards(boards) {
 function getMyBoards() {
   const dfd = jQuery.Deferred();
   Trello.get(
-    "/members/me/boards?fields=all&lists=open&list_fields=id,name&filter=open",
+    "/members/me/boards?fields=id,name,prefs&lists=open&list_fields=id,name&filter=open",
     function (data) {
       board = data;
       cacheListsFromBoards(data);
@@ -206,7 +209,7 @@ function getNamedListFromBoard(boardId, name, cards = false) {
   const dfd = jQuery.Deferred();
 
   Trello.get(
-    `/boards/${boardId}/lists${cards ? "?cards=open" : ""}`,
+    `/boards/${boardId}/lists?fields=id,name${cards ? "&cards=open&card_fields=" + CARD_FIELDS : ""}`,
     function (data) {
       const found = data.find(
         (item) => item.name.toLowerCase() === name.toLowerCase()

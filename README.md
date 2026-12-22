@@ -16,7 +16,7 @@ Cards should have you as Member and a Due date.
 | `/people` | Cards with a due date assigned to a member of a Team. |
 
 # Installation
-Get your Trello API key
+Get your Trello API key at https://trello.com/app-key
 
 Rename config.js.dist and write your Trello API KEY.
 
@@ -59,4 +59,18 @@ To work on the UI without a Trello account or network, add `?mock=1` to the page
 - http://localhost:5050/backlog?mock=1
 - http://localhost:5050/people?mock=1
 
+To see how errors look, use a status code instead of `1`: `/?mock=401`, `/?mock=429`, `/?mock=500` or `/?mock=0` (no connection) make every request fail with it.
+
+The mock only returns the fields a request asks for (`fields`, `card_fields`, `list_fields`), like the real API, so a field the app uses but does not request shows up as missing during development.
+
 Use the URLs without `.html`: the server redirects `/page.html` to `/page` and drops the query string. Changes made through the mock (for example postponing a card) only last until the page is reloaded.
+
+# Performance
+
+How the app keeps load times low with many boards and cards (tested with a mock of 40 boards and 1,500 cards):
+
+- **Few requests.** Boards and cards are requested in parallel and the page renders when both arrive. List names come with the boards (`lists=open`), so there is no request per list (`/lists/ID` is only a fallback for lists that are not in the boards response). Trello allows about 100 requests per token every 10 seconds, so avoid adding per-card or per-board requests.
+- **Small responses.** Only the fields the app uses are requested, not `fields=all`. Card fields are listed in `CARD_FIELDS` (`js/lib/trello-api.js`): `id,idShort,name,due,dueComplete,idList,idBoard`. They are sent as `fields=` in `/members/me/cards/visible` and `/boards/ID/cards/open`, and as `card_fields=` when the cards come nested in another resource (`/members/ID?cards=open` and `/boards/ID/lists?cards=open`). If you start using another card field, add it to `CARD_FIELDS`.
+- **Batch rendering.** Cards are built outside the DOM and inserted once, per-board counters are accumulated while rendering, and `recalculateCounts()` makes a single pass over the visible cards. Filters hide cards with the `hidden` property instead of jQuery's `.toggle()`, which forces a layout per card.
+
+With the 1,500-card mock, rendering went from about 3.5 s to 1.6 s, unchecking a board from about 2.6 s to 0.45 s, and the main page from 243 requests to 3.

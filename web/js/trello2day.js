@@ -52,7 +52,7 @@ function loadCardsFromNamedList(colName, renderFn, onComplete) {
     })
     .fail(function (error) {
       console.error("Error loading boards:", error);
-      setStatus("KO", "Error loading boards: " + error);
+      setStatus("KO", "Error loading boards: " + describeError(error));
       $("#msg").text("Error loading boards");
       if (onComplete) onComplete(false);
     });

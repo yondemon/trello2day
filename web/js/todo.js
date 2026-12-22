@@ -106,7 +106,7 @@ function reloadBoard(boardId) {
   $("li.card[data-boardid='" + boardId + "']").remove();
 
   Trello.get(
-    "/boards/" + boardId + "/cards/open?fields=all&list=true&list_fields=all",
+    "/boards/" + boardId + "/cards/open?fields=" + CARD_FIELDS,
     function (data) {
       const timeWindows = createTimeWindows();
       const board = getBoardInfo(boardId);
@@ -264,9 +264,7 @@ initPage({
 });
 
 function onTodoReady() {
-  loadBoards().always(function () {
-    loadCards("LOAD");
-  });
+  loadCards("LOAD", loadBoards());
 
   $("#msg").append('<div id="scrumBoard" class=""></div>');
   $("#list-status").on("click", "input[type=checkbox]", function (event) {
@@ -397,7 +395,10 @@ function updateStatusDisplay() {
   }
 }
 
-function loadCards(strMsg) {
+// boardsReady (opcional): promesa de loadBoards(). La petición de tarjetas sale
+// de inmediato y se pinta cuando han llegado las tarjetas y los tableros (aunque
+// estos fallen), porque aportan nombres, colores y listas.
+function loadCards(strMsg, boardsReady) {
   // Reset counters and state
   resetCounters();
   listStatus = {};
@@ -407,8 +408,19 @@ function loadCards(strMsg) {
   $("#scrumBoard").html("");
 
   setStatus("WARN", "Fetching Cards");
+
+  const cardsLoaded = $.Deferred();
   Trello.get(
-    "/members/me/cards/visible?fields=all&list=true&list_fields=all",
+    "/members/me/cards/visible?fields=" + CARD_FIELDS,
+    (data) => cardsLoaded.resolve(data),
+    (msg) => cardsLoaded.reject(msg)
+  );
+
+  const boardsDone = $.Deferred();
+  if (boardsReady) boardsReady.always(() => boardsDone.resolve());
+  else boardsDone.resolve();
+
+  $.when(cardsLoaded, boardsDone).then(
     function (data) {
       setStatus("OK", strMsg);
       $("#msg #text").text(strMsg + " OK");
@@ -462,10 +474,10 @@ function loadCards(strMsg) {
       // Update UI
       updateStatusDisplay();
     },
-    function (msg) {
-      console.log("ERROR getting");
-      $("#msg #text").text("Error " + msg);
-      setStatus("KO", "Error " + msg);
+    function (error) {
+      console.error("Error loading cards:", error);
+      $("#msg #text").text(describeError(error));
+      setStatus("KO", describeError(error));
     }
   );
 }
