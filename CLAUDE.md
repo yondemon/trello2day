@@ -31,7 +31,7 @@ Every HTML page loads, in this order: `jquery-4.1.0.min.js`, `config.js`, `lib/u
 - **`config.js`** — Trello API key and constants (`noFutureDays`, `scrumPoints`, `enablePostpone`, `organization`, `ALERT_THRESHOLD`, `BACKLOG_ALERT_THRESHOLD`, `COL_INBOX`, `COL_WAITING`, `COL_BACKLOG`, `BOARD_NAME_MAX_LENGTH`). This file is `.gitignore`d; each user creates their own from `config.js.dist`.
 - **`lib/util.js`** — pure helpers: `slugify`, `formatDate`, `escapeHtml`, `titleAttr`, `truncateName`, `getCorrectTextColor`, `findObjectByAttribute`.
 - **`lib/classify.js`** — `classifyTask`, `createTimeWindows`, `calcDaysLate` (late / today / future) and `parseScrumPoints`.
-- **`lib/trello-api.js`** — Trello OAuth (`authorizeTrello`), board/list fetching (`getMyBoards`, `loadBoards`, `getNamedListFromBoard`, `loadTeam`) and the `board` / `list` caches.
+- **`lib/trello-api.js`** — Trello OAuth (`authorizeTrello`), board/list fetching (`getMyBoards`, `loadBoards`, `getNamedListFromBoard(board, name, cards, cardFields)`, `loadTeam`) and the `board` / `list` caches.
 - **`lib/ui.js`** — DOM rendering: `renderCard` (the only card renderer), `printBoardListItem`, filters (`applyFilter`, `selectedBoard`, `selectedStatus`), `sortCardsDOM`, `setStatus`.
 - **`lib/page.js`** — `initPage({ onReady, onReload })`: loads the Trello client, authorizes and wires `#reloadCards`. Every page script starts with it.
 - **`trello2day.js`** — `loadCardsFromNamedList()`, used by the Inbox and Waiting pages.
@@ -68,3 +68,7 @@ var COL_WAITING = 'Waiting';
 var COL_BACKLOG = 'Backlog';
 var BOARD_NAME_MAX_LENGTH = 25;
 ```
+
+## Content-Security-Policy
+
+Every HTML page has a CSP `<meta>` (`script-src 'self' https://trello.com`, `connect-src https://api.trello.com`, `style-src 'self'`, no inline scripts or styles). Do not add inline `<script>` blocks or `style="..."` markup: use files under `js/`, `data-*` attributes (as `by-list.js` does with `data-page`) and `css/style.css`. jQuery's `.css()` and `hidden` are fine. A new external host must be added to the policy in all five pages.

@@ -43,8 +43,13 @@ Static client-side app (jQuery, plain `<script>` tags, no build step). Everythin
 - `js/lib/ui.js`: card and board-list rendering, filters, status bar.
 - `js/lib/page.js`: `initPage()`, the common start-up of every page.
 - `js/trello2day.js`: loader for the "cards from a named list" pages.
-- `js/todo.js`, `js/by-list.js`, `js/backlog.js`, `js/people.js`: one script per page (`by-list.js` serves both Inbox and Waiting).
+- `js/todo.js`, `js/by-list.js`, `js/backlog.js`, `js/people.js`: one script per page (`by-list.js` serves both Inbox and Waiting, chosen with `data-page="inbox|waiting"` on its `<script>` tag).
 - `js/mock/trello-mock.js`: Trello mock for development (see below).
+
+# Security
+Every page declares a Content-Security-Policy `<meta>`: scripts only from the page itself and `https://trello.com` (the Trello client), requests only to `https://api.trello.com`, no inline scripts or styles. Because of that, do not add inline `<script>` blocks or `style="..."` attributes in the HTML or in strings built from JavaScript; use a file under `js/`, `data-*` attributes and the stylesheet (setting styles with jQuery's `.css()` is fine). If you add another external host, add it to the policy in the five HTML pages.
+
+Names that come from Trello are always inserted with `.text()` or escaped, and ids used in selectors go through `CSS.escape`.
 
 # Development
 
@@ -71,6 +76,7 @@ How the app keeps load times low with many boards and cards (tested with a mock 
 
 - **Few requests.** Boards and cards are requested in parallel and the page renders when both arrive. List names come with the boards (`lists=open`), so there is no request per list (`/lists/ID` is only a fallback for lists that are not in the boards response). Trello allows about 100 requests per token every 10 seconds, so avoid adding per-card or per-board requests.
 - **Small responses.** Only the fields the app uses are requested, not `fields=all`. Card fields are listed in `CARD_FIELDS` (`js/lib/trello-api.js`): `id,idShort,name,due,dueComplete,idList,idBoard`. They are sent as `fields=` in `/members/me/cards/visible` and `/boards/ID/cards/open`, and as `card_fields=` when the cards come nested in another resource (`/members/ID?cards=open` and `/boards/ID/lists?cards=open`). If you start using another card field, add it to `CARD_FIELDS`.
+- **Lists by name without requests.** `getNamedListFromBoard(board, name, cards, cardFields)` finds the Inbox/Waiting/Backlog list in the `lists` that already came with the board, and only fetches the cards of that list (`/lists/ID/cards`). Boards without that list cost no request, and Backlog asks only for `id`.
 - **Batch rendering.** Cards are built outside the DOM and inserted once, per-board counters are accumulated while rendering, and `recalculateCounts()` makes a single pass over the visible cards. Filters hide cards with the `hidden` property instead of jQuery's `.toggle()`, which forces a layout per card.
 
 With the 1,500-card mock, rendering went from about 3.5 s to 1.6 s, unchecking a board from about 2.6 s to 0.45 s, and the main page from 243 requests to 3.

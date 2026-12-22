@@ -2,6 +2,7 @@
 <html>
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://trello.com; style-src 'self'; img-src 'self'; connect-src https://api.trello.com; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
     <link rel="preconnect" href="https://trello.com" />
@@ -50,9 +51,6 @@
     <script src="js/lib/ui.js"></script>
     <script src="js/lib/page.js"></script>
     <script src="js/trello2day.js"></script>
-    <script src="js/by-list.js"></script>
-    <script>
-      initByListPage({ colName: COL_WAITING, label: "waiting list" });
-    </script>
+    <script src="js/by-list.js" data-page="waiting"></script>
   </body>
 </html>

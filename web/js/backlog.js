@@ -22,7 +22,7 @@ function loadBacklogs() {
       }
 
       $.each(data, function (id, board) {
-        $.when(getNamedListFromBoard(board.id, COL_BACKLOG, true))
+        $.when(getNamedListFromBoard(board, COL_BACKLOG, true, "id"))
           .then(function (list) {
             printBacklogList(list, board);
             completedBoards++;

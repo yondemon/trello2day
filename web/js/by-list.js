@@ -31,3 +31,14 @@ function initByListPage({ colName, label }) {
     },
   });
 }
+
+// Las páginas inbox y waiting cargan este fichero con data-page="inbox" o
+// data-page="waiting" (sin script inline, para poder usar una CSP estricta).
+(function () {
+  const page = document.currentScript && document.currentScript.dataset.page;
+  const pages = {
+    inbox: () => ({ colName: COL_INBOX, label: "inbox" }),
+    waiting: () => ({ colName: COL_WAITING, label: "waiting list" }),
+  };
+  if (pages[page]) initByListPage(pages[page]());
+})();

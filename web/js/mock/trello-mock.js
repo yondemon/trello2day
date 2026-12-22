@@ -21,6 +21,9 @@
     l3: { id: "l3", name: typeof COL_INBOX !== "undefined" ? COL_INBOX : "Inbox" },
     l4: { id: "l4", name: typeof COL_WAITING !== "undefined" ? COL_WAITING : "Waiting" },
     l5: { id: "l5", name: typeof COL_BACKLOG !== "undefined" ? COL_BACKLOG : "Backlog" },
+    // Los ids de lista son únicos por tablero, como en Trello: b2 tiene sus propias Inbox y Waiting.
+    l7: { id: "l7", name: typeof COL_INBOX !== "undefined" ? COL_INBOX : "Inbox" },
+    l8: { id: "l8", name: typeof COL_WAITING !== "undefined" ? COL_WAITING : "Waiting" },
     l6: { id: "l6", name: "Fuera de tableros" }, // no sale en boards: se pide con /lists/ID
   };
 
@@ -44,11 +47,11 @@
   card(5, "l3", "b1", null, "Inbox sin fecha <b>negrita</b>");
   card(6, "l3", "b1", iso(-1), "Inbox vencida");
   card(7, "l4", "b1", null, "Esperando respuesta");
-  card(8, "l4", "b2", null, "Esperando 2");
+  card(8, "l8", "b2", null, "Esperando 2");
   [9, 10, 11].forEach((n) => card(n, "l5", "b1", null, "Backlog " + n));
 
   const listsOf = (boardId) => {
-    const ids = { b1: ["l1", "l3", "l4", "l5"], b2: ["l2", "l3", "l4"], b3: [] }[boardId] || [];
+    const ids = { b1: ["l1", "l3", "l4", "l5"], b2: ["l2", "l7", "l8"], b3: [] }[boardId] || [];
     return ids.map((id) => ({
       ...lists[id],
       cards: cards.filter((c) => c.idList === id && c.idBoard === boardId),
@@ -83,6 +86,10 @@
         ...pick(l, q.get("fields")),
         ...(q.get("cards") ? { cards: cardsOut(cs, q, "card_fields") } : {}),
       }))],
+    [/^\/lists\/(\w+)\/cards$/, (m, q) => {
+      const l = Object.values(lists).find((x) => x.id === m[1]);
+      return l ? cardsOut(cards.filter((c) => c.idList === l.id), q) : [];
+    }],
     [/^\/boards\/(\w+)\/cards\/open$/, (m, q) => cardsOut(cards.filter((c) => c.idBoard === m[1] && c.due), q)],
     [/^\/tokens\/.+$/, () => ({ permissions: [{ write: true }] })],
     [/^\/members\/(?!me$)(\w+)$/, (m, q) => ({

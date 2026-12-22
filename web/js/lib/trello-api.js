@@ -205,15 +205,41 @@ function getCardsFromList(listId) {
   return dfd;
 }
 
-function getNamedListFromBoard(boardId, name, cards = false) {
+// Busca en un tablero la lista con ese nombre (sin distinguir mayúsculas).
+// Las listas ya vienen dentro del tablero (getMyBoards), así que no hace falta
+// ninguna petición para localizarla; con cards=true solo se piden las tarjetas
+// de esa lista, con los campos de cardFields. Si el tablero no trae sus listas,
+// se piden a /boards/ID/lists como antes.
+function getNamedListFromBoard(boardObj, name, cards = false, cardFields = CARD_FIELDS) {
   const dfd = jQuery.Deferred();
+  const boardId = boardObj.id;
+  const lowerName = name.toLowerCase();
+
+  if (Array.isArray(boardObj.lists)) {
+    const found = boardObj.lists.find((item) => item.name.toLowerCase() === lowerName);
+    if (!found) {
+      dfd.reject("List '" + name + "' not found on board " + boardId);
+    } else if (!cards) {
+      dfd.resolve(found);
+    } else {
+      Trello.get(
+        `/lists/${found.id}/cards?fields=${cardFields}`,
+        function (data) {
+          dfd.resolve({ ...found, cards: data });
+        },
+        function (error) {
+          console.error("Error fetching cards from list:", error);
+          dfd.reject(error);
+        }
+      );
+    }
+    return dfd;
+  }
 
   Trello.get(
-    `/boards/${boardId}/lists?fields=id,name${cards ? "&cards=open&card_fields=" + CARD_FIELDS : ""}`,
+    `/boards/${boardId}/lists?fields=id,name${cards ? "&cards=open&card_fields=" + cardFields : ""}`,
     function (data) {
-      const found = data.find(
-        (item) => item.name.toLowerCase() === name.toLowerCase()
-      );
+      const found = data.find((item) => item.name.toLowerCase() === lowerName);
       if (found) {
         dfd.resolve(found);
       } else {

@@ -33,7 +33,7 @@ function loadCardsFromNamedList(colName, renderFn, onComplete) {
       };
 
       $.each(data, function (id, board) {
-        $.when(getNamedListFromBoard(board.id, colName, true))
+        $.when(getNamedListFromBoard(board, colName, true))
           .then((list) => {
             printBoardListItem(list, board, list.cards.length);
             sortCardsDOM($("#list-boards").children(), "DESC");
