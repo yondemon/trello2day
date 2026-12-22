@@ -13,7 +13,7 @@ function authorizeTrello() {
       read: true,
       write: !!enablePostpone,
     },
-    expiration: "never",
+    expiration: "30days",
     authenticationSuccess,
     authenticationFailure,
   });

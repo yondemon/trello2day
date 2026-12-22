@@ -191,7 +191,7 @@ function promptWriteReauth() {
       type: "popup",
       name: "Trello2Day",
       scope: { read: true, write: true },
-      expiration: "never",
+      expiration: "30days",
       authenticationSuccess: function () {},
       authenticationFailure: function () {
         alert("Autorización fallida. La función de posponer no estará disponible.");
@@ -370,7 +370,7 @@ function loadCards(strMsg) {
     "/members/me/cards/visible?fields=all&list=true&list_fields=all",
     function (data) {
       setStatus("OK", strMsg);
-      $("#msg #text").html(strMsg + " OK");
+      $("#msg #text").text(strMsg + " OK");
 
       // Filter and sort tasks
       var todoTasks = [];

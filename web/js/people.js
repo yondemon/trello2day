@@ -22,7 +22,7 @@ function loadCards(strMsg, personId) {
   Trello.get(
     "/members/" + personId + "?cards=open",
     function (data) {
-      $("#msg").html(strMsg + " OK");
+      $("#msg").text(strMsg + " OK");
       $("#list").html("");
 
       var todoTasks = [];
