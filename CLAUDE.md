@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm start        # Serve /web directory at http://localhost:5000
+npm start        # Serve /web directory at http://localhost:5050
 ```
 
 There are no build, lint, or test steps — this is a static client-side app with no transpilation.

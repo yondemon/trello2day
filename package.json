@@ -4,7 +4,7 @@
   "description": "Web interface for managing yout tasks on Trello",
   "main": "index.js",
   "scripts": {
-    "start": "serve .",
+    "start": "serve . -l 5050",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
