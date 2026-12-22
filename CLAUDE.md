@@ -12,7 +12,7 @@ There are no build, lint, or test steps — this is a static client-side app wit
 
 ## Architecture
 
-**Trello2day** is a read-only browser dashboard that aggregates Trello cards across all boards and presents them in five filtered views. All code lives in `web/js/`. There is no backend, no bundler, and no framework beyond jQuery 3.7.1 (bundled). Scripts are plain `<script>` tags sharing globals, so load order matters (see below).
+**Trello2day** is a read-only browser dashboard that aggregates Trello cards across all boards and presents them in five filtered views. All code lives in `web/js/`. There is no backend, no bundler, and no framework beyond jQuery 4.1.0 (bundled, minified). Scripts are plain `<script>` tags sharing globals, so load order matters (see below).
 
 ### Views and their modules
 
@@ -26,7 +26,7 @@ There are no build, lint, or test steps — this is a static client-side app wit
 
 ### Core modules
 
-Every HTML page loads, in this order: `jquery-3.7.1.js`, `config.js`, `lib/util.js`, `lib/classify.js`, `lib/trello-api.js`, `lib/ui.js`, `lib/page.js`, `trello2day.js`, and finally its page script.
+Every HTML page loads, in this order: `jquery-4.1.0.min.js`, `config.js`, `lib/util.js`, `lib/classify.js`, `lib/trello-api.js`, `lib/ui.js`, `lib/page.js`, `trello2day.js`, and finally its page script.
 
 - **`config.js`** — Trello API key and constants (`noFutureDays`, `scrumPoints`, `enablePostpone`, `organization`, `ALERT_THRESHOLD`, `BACKLOG_ALERT_THRESHOLD`, `COL_INBOX`, `COL_WAITING`, `COL_BACKLOG`, `BOARD_NAME_MAX_LENGTH`). This file is `.gitignore`d; each user creates their own from `config.js.dist`.
 - **`lib/util.js`** — pure helpers: `slugify`, `formatDate`, `escapeHtml`, `titleAttr`, `truncateName`, `getCorrectTextColor`, `findObjectByAttribute`.
