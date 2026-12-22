@@ -75,11 +75,8 @@ function printBoardCounts(boardCounts) {
   sortCardsDOM($("#list-boards").children(), "DESC");
 }
 
-function countBoardCards(boardId, onlyShown = false) {
-  const $bb = $(
-    (onlyShown ? "li.card.show" : "li.card") +
-      "[data-boardid='" + boardId + "'] .card-body"
-  );
+function countBoardCards(boardId) {
+  const $bb = $("li.card[data-boardid='" + boardId + "'] .card-body");
   return {
     total: $bb.length,
     late: $bb.filter(".latetask").length,
@@ -136,8 +133,8 @@ function reloadBoard(boardId) {
   );
 }
 
-function accumulateScrumFromCard($card, isFuture) {
-  const scrumData = parseScrumPoints($card.find("h2 a").text());
+function accumulateScrumFromTitle(title, isFuture) {
+  const scrumData = parseScrumPoints(title);
   if (!scrumData) return;
   if (scrumData.done !== null) scrum.total.done += scrumData.done;
   if (scrumData.total !== null) scrum.total.total += scrumData.total;
@@ -164,15 +161,20 @@ function buildTotalTaskHTML() {
 function recalculateCounts() {
   resetCounters();
 
-  $("li.card.show").each(function () {
-    const $body = $(this).find(".card-body");
-    const isFuture = $body.hasClass("futuretask");
+  // Una sola pasada por las tarjetas visibles: contadores globales, por
+  // tablero y puntos scrum, leyendo cada tarjeta una vez.
+  const boardCounts = new Map();
+  document.querySelectorAll("li.card.show").forEach((card) => {
+    const body = card.querySelector(".card-body");
+    const isLate = body.classList.contains("latetask");
+    const isToday = body.classList.contains("todaytask");
+    const isFuture = body.classList.contains("futuretask");
 
-    if ($body.hasClass("latetask")) {
+    if (isLate) {
       taskCountTodo++;
       taskCountLate++;
       taskCountIteration++;
-    } else if ($body.hasClass("todaytask")) {
+    } else if (isToday) {
       taskCountTodo++;
       taskCountToday++;
       taskCountIteration++;
@@ -183,14 +185,31 @@ function recalculateCounts() {
       taskCountIteration++;
     }
 
-    if (scrumPoints) accumulateScrumFromCard($(this), isFuture);
+    let counts = boardCounts.get(card.dataset.boardid);
+    if (!counts) {
+      counts = { total: 0, late: 0, today: 0, future: 0 };
+      boardCounts.set(card.dataset.boardid, counts);
+    }
+    counts.total++;
+    if (isLate) counts.late++;
+    else if (isToday) counts.today++;
+    else counts.future++;
+
+    if (scrumPoints) {
+      const title = card.querySelector("h2 a");
+      if (title) accumulateScrumFromTitle(title.textContent, isFuture);
+    }
   });
 
   $("#totalTask").replaceWith(buildTotalTaskHTML());
 
   $("#list-boards li").each(function () {
-    const boardId = $(this).find("input[type=checkbox]").data("id");
-    printBoardListItem(null, { id: boardId }, countBoardCards(boardId, true));
+    const boardId = String($(this).find("input[type=checkbox]").data("id"));
+    printBoardListItem(
+      null,
+      { id: boardId },
+      boardCounts.get(boardId) || { total: 0, late: 0, today: 0, future: 0 }
+    );
   });
   sortCardsDOM($("#list-boards").children(), "DESC");
 
