@@ -52,23 +52,21 @@ function getListName(idList) {
 }
 
 function loadBoards(filter = {}) {
-  const loadBoardData = (data) => {
-    board = data;
-
-    $.each(data, function (index, value) {
-      $(".board-" + this.id).text(this.name);
-    });
-  };
-
   if (filter.organization) {
     Trello.get(
-      `/organizations/${organization}/boards?filter=open`,
+      `/organizations/${filter.organization}/boards?filter=open`,
       (orgBoards) => {
         organizationBoards = orgBoards.map((item) => item.id);
       }
     );
   }
-  Trello.get("/members/me/boards?filter=open", loadBoardData);
+
+  return getMyBoards().then((data) => {
+    $.each(data, function () {
+      $(".board-" + this.id).text(this.name);
+    });
+    return data;
+  });
 }
 
 function loadOrganizations() {

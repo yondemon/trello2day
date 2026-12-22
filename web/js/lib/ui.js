@@ -29,30 +29,19 @@ function colorCardByBoard(board) {
   }
 }
 
-const selectedBoard = (event) => {
-  const boardCheck = $(event.target);
-  const boardId = $(event.target).data("id");
+const applyFilter = (attr, value, checked) => {
+  $(`li.card[${attr}="${value}"]`).toggleClass("show", checked).toggle(checked);
+  $("#totalTask").html($("li.card.show").length);
+};
 
-  if (boardCheck.prop("checked")) {
-    $(`li.card[data-boardid="${boardId}"]`).addClass("show").show();
-    $("#totalTask").html($("li.card.show").length);
-  } else {
-    $(`li.card[data-boardid="${boardId}"]`).removeClass("show").hide();
-    $("#totalTask").html($("li.card.show").length);
-  }
+const selectedBoard = (event) => {
+  const $check = $(event.target);
+  applyFilter("data-boardid", $check.data("id"), $check.prop("checked"));
 };
 
 const selectedStatus = (event) => {
-  const statusCheckbox = $(event.target);
-  const slug = $(event.target).data("slug");
-
-  if (statusCheckbox.prop("checked")) {
-    $(`li.card[data-listslug="${slug}"]`).addClass("show").show();
-    $("#totalTask").html($("li.card.show").length);
-  } else {
-    $(`li.card[data-listslug="${slug}"]`).removeClass("show").hide();
-    $("#totalTask").html($("li.card.show").length);
-  }
+  const $check = $(event.target);
+  applyFilter("data-listslug", $check.data("slug"), $check.prop("checked"));
 };
 
 jQuery.fn.sortDomElements = (function () {
@@ -85,12 +74,15 @@ const sortCardsDOM = (cardsList, order = "ASC") => {
   });
 };
 
-const buildBoardCountHTML = (counts) => {
-  const subs = [
-    counts.late  > 0 ? '<span class="sub-count count-late">'   + counts.late   + '</span>' : '',
-    counts.today > 0 ? '<span class="sub-count count-today">'  + counts.today  + '</span>' : '',
-    counts.future> 0 ? '<span class="sub-count count-future">' + counts.future + '</span>' : '',
+const buildSubCountsHTML = (counts) =>
+  [
+    counts.late > 0 ? '<span class="sub-count count-late">' + counts.late + '</span>' : '',
+    counts.today > 0 ? '<span class="sub-count count-today">' + counts.today + '</span>' : '',
+    counts.future > 0 ? '<span class="sub-count count-future">' + counts.future + '</span>' : '',
   ].join('');
+
+const buildBoardCountHTML = (counts) => {
+  const subs = buildSubCountsHTML(counts);
   return '<strong>' + counts.total + '</strong>' +
     (subs ? '<span class="board-sub-counts">' + subs + '</span>' : '');
 };
@@ -132,7 +124,16 @@ const printBoardListItem = (list, board, rawCounts, options = {}) => {
 };
 
 function renderCard(card, board, options = {}) {
-  const { list = null, itemClass = "", sortKey = null, showCreationDate = true } = options;
+  const {
+    list = null,
+    itemClass = "",
+    sortKey = null,
+    showCreationDate = true,
+    showId = false,
+    daysLate = null,
+    postpone = false,
+    updateTotal = true,
+  } = options;
 
   const itemCreationDate = new Date(1000 * parseInt(card.id.substring(0, 8), 16));
   const itemDueDate = card.due ? new Date(card.due) : null;
@@ -169,8 +170,13 @@ function renderCard(card, board, options = {}) {
       $("<span>")
         .addClass("badge list")
         .addClass(`list-${list.id}`)
+        .addClass(`list-${list.slug}`)
         .text(list.name)
     );
+  }
+
+  if (showId) {
+    $header.append($("<span>").addClass("id").text(`#${card.idShort}`));
   }
 
   // Build body
@@ -184,6 +190,7 @@ function renderCard(card, board, options = {}) {
       $("<a>")
         .attr("href", `https://trello.com/c/${card.id}`)
         .attr("target", "_blank")
+        .attr("rel", "noopener")
         .text(card.name)
     )
   );
@@ -203,7 +210,20 @@ function renderCard(card, board, options = {}) {
     $badges.append(
       $("<span>")
         .addClass("badge date due-date")
-        .text(formatDate(itemDueDate))
+        .text(
+          formatDate(itemDueDate) +
+            (daysLate !== null ? `   [${daysLate}]` : "")
+        )
+    );
+  }
+
+  if (postpone && itemDueDate) {
+    $badges.append(
+      $("<button>")
+        .addClass("btn-postpone")
+        .attr("data-cardid", card.id)
+        .attr("data-due", card.due)
+        .text("+7d")
     );
   }
 
@@ -217,7 +237,7 @@ function renderCard(card, board, options = {}) {
   $("#list").append($card);
   if (board.prefs) colorCardByBoard(board);
 
-  $("#totalTask").html($("#list li").length);
+  if (updateTotal) $("#totalTask").html($("#list li").length);
 }
 
 let setStatus = (status, msg = "") => {

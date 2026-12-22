@@ -22,9 +22,6 @@ let scrum;
 
 let listStatus = {};
 
-// Pre-compiled regex for parsing scrum points: (3/5) or (3.5/5.5)
-const SCRUM_POINTS_REGEX = /\(((([\d]+(.[\d])?)\/)?([\d]+(.[\d])?))\)/;
-
 function registerListStatus(idList, listName) {
   if (typeof listName === "undefined") return "";
   if (!listStatus[idList]) {
@@ -34,24 +31,50 @@ function registerListStatus(idList, listName) {
   return "list-" + slugify(listName);
 }
 
-function buildCardHTML(item, board, itemClass, listName, listNameSlug, itemDueDate, daysLate) {
-  const boardName = truncateName(board.name);
-  return (
-    `<li class="card ${listNameSlug} show" data-listid="${item.idList}" data-boardid="${board.id}" data-sortkey="${itemDueDate.getTime()}">` +
-    "<div class='card-header'>" +
-    `  <span class="board board-${board.id}"><a href="https://trello.com/b/${board.id}/"${titleAttr(boardName.title)}>${escapeHtml(boardName.text)}</a></span>` +
-    `  <span class="badge list list-${item.idList} ${listNameSlug}">${escapeHtml(listName)}</span>` +
-    `  <span class="id">#${item.idShort}</span>` +
-    "</div>" +
-    `<div class="card-body ${itemClass}">` +
-    `  <h2><a href="https://trello.com/c/${item.id}" target="_blank" rel="noopener">${escapeHtml(item.name)}</a></h2>` +
-    "  <div class='badges'>" +
-    `   <span class='badge date'>${formatDate(itemDueDate)}   [${daysLate}]</span>` +
-    (enablePostpone ? `   <button class="btn-postpone" data-cardid="${item.id}" data-due="${item.due}">+7d</button>` : "") +
-    "  </div>" +
-    "</div>" +
-    "</li>"
+function renderTodoCard(item, board, itemClass, itemDueDate) {
+  const listName = getListName(item.idList);
+  registerListStatus(item.idList, listName);
+  renderCard(item, board, {
+    list: { id: item.idList, name: listName, slug: slugify(listName) },
+    itemClass,
+    sortKey: itemDueDate.getTime(),
+    showCreationDate: false,
+    showId: true,
+    daysLate: calcDaysLate(itemDueDate),
+    postpone: !!enablePostpone,
+    updateTotal: false,
+  });
+}
+
+function getTodoBoard(idBoard) {
+  const data = getBoardData(idBoard);
+  return {
+    id: idBoard,
+    name: data ? data.name : "-",
+    prefs: data ? data.prefs : undefined,
+  };
+}
+
+function countBoardCards(boardId, onlyShown = false) {
+  const $bb = $(
+    (onlyShown ? "li.card.show" : "li.card") +
+      "[data-boardid='" + boardId + "'] .card-body"
   );
+  return {
+    total: $bb.length,
+    late: $bb.filter(".latetask").length,
+    today: $bb.filter(".todaytask").length,
+    future: $bb.not(".latetask").not(".todaytask").length,
+  };
+}
+
+function resetCounters() {
+  taskCountTodo = 0;
+  taskCountLate = 0;
+  taskCountToday = 0;
+  taskCountFuture = 0;
+  taskCountIteration = 0;
+  scrum = JSON.parse(JSON.stringify(scrumInit));
 }
 
 function reloadBoard(boardId) {
@@ -69,8 +92,7 @@ function reloadBoard(boardId) {
     "/boards/" + boardId + "/cards/open?fields=all&list=true&list_fields=all",
     function (data) {
       const timeWindows = createTimeWindows();
-      const boardName = getBoardName(boardId);
-      const board = { id: boardId, name: boardName };
+      const board = getTodoBoard(boardId);
 
       data
         .filter(item => item.due !== null && !item.dueComplete)
@@ -78,18 +100,10 @@ function reloadBoard(boardId) {
         .forEach(function (item) {
           const itemDueDate = new Date(item.due);
           const { itemClass } = classifyTask(itemDueDate.getTime(), timeWindows);
-          const listName = getListName(item.idList);
-          const listNameSlug = registerListStatus(item.idList, listName);
-          $("#list").append(buildCardHTML(item, board, itemClass, listName, listNameSlug, itemDueDate, calcDaysLate(itemDueDate)));
+          renderTodoCard(item, board, itemClass, itemDueDate);
         });
 
-      const $bb = $(".card[data-boardid='" + boardId + "'] .card-body");
-      printBoardListItem(null, board, {
-        total: $bb.length,
-        late: $bb.filter(".latetask").length,
-        today: $bb.filter(".todaytask").length,
-        future: $bb.not(".latetask").not(".todaytask").length
-      }, { showReload: true });
+      printBoardListItem(null, board, countBoardCards(boardId), { showReload: true });
 
       sortCardsDOM($("#list").children());
       recalculateCounts();
@@ -112,11 +126,11 @@ function accumulateScrumFromCard($card, isFuture) {
 }
 
 function buildTotalTaskHTML() {
-  const subs = [
-    taskCountLate   > 0 ? '<span class="sub-count count-late">'   + taskCountLate   + '</span>' : '',
-    taskCountToday  > 0 ? '<span class="sub-count count-today">'  + taskCountToday  + '</span>' : '',
-    taskCountFuture > 0 ? '<span class="sub-count count-future">' + taskCountFuture + '</span>' : '',
-  ].join('');
+  const subs = buildSubCountsHTML({
+    late: taskCountLate,
+    today: taskCountToday,
+    future: taskCountFuture,
+  });
   return (
     '<span id="totalTask">' +
       taskCountTodo +
@@ -126,12 +140,7 @@ function buildTotalTaskHTML() {
 }
 
 function recalculateCounts() {
-  taskCountTodo = 0;
-  taskCountLate = 0;
-  taskCountToday = 0;
-  taskCountFuture = 0;
-  taskCountIteration = 0;
-  scrum = JSON.parse(JSON.stringify(scrumInit));
+  resetCounters();
 
   $("li.card.show").each(function () {
     const $body = $(this).find(".card-body");
@@ -159,13 +168,7 @@ function recalculateCounts() {
 
   $("#list-boards li").each(function () {
     const boardId = $(this).find("input[type=checkbox]").data("id");
-    const $bb = $("li.card.show[data-boardid='" + boardId + "'] .card-body");
-    printBoardListItem(null, { id: boardId }, {
-      total: $bb.length,
-      late: $bb.filter(".latetask").length,
-      today: $bb.filter(".todaytask").length,
-      future: $bb.not(".latetask").not(".todaytask").length
-    });
+    printBoardListItem(null, { id: boardId }, countBoardCards(boardId, true));
   });
   sortCardsDOM($("#list-boards").children(), "DESC");
 
@@ -220,7 +223,7 @@ initPage({
 });
 
 function onTodoReady() {
-  $.when(loadBoards()).then(function (data) {
+  loadBoards().always(function () {
     loadCards("LOAD");
   });
 
@@ -283,77 +286,6 @@ function appendStatusList(idList, listNameSlug, listName) {
     escapeHtml(listName) +
     "</span></li>";
   $("#list-status").append(itemStr);
-}
-
-/**
- * Create time boundaries for classifying tasks (today, future, late).
- */
-function calcDaysLate(date) {
-  const todayMidnight = new Date();
-  todayMidnight.setHours(0, 0, 0, 0);
-  const dueMidnight = new Date(date);
-  dueMidnight.setHours(0, 0, 0, 0);
-  return Math.round((todayMidnight - dueMidnight) / 86400000);
-}
-
-function createTimeWindows() {
-  const now = new Date();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(now.getDate() + 1);
-  tomorrow.setHours(0, 0, 0, 0);
-  const futureDay = new Date(now);
-  futureDay.setDate(now.getDate() + noFutureDays);
-  return {
-    todayStarts: now.getTime(),
-    todayEnds: tomorrow.getTime(),
-    futureStarts: futureDay.getTime(),
-  };
-}
-
-/**
- * Classify a task based on due date and time windows.
- * Returns {itemClass, countsToAdd} where countsToAdd tracks which counters to increment.
- */
-function classifyTask(itemDueDateTime, timeWindows) {
-  const { todayStarts, todayEnds, futureStarts } = timeWindows;
-  let itemClass = "";
-  const countsToAdd = { todo: 0, late: 0, today: 0, future: 0, iteration: 0 };
-
-  if (itemDueDateTime > futureStarts) {
-    itemClass = "futuretask";
-    countsToAdd.future = 1;
-  } else if (itemDueDateTime < todayStarts) {
-    itemClass = "latetask";
-    countsToAdd.todo = 1;
-    countsToAdd.late = 1;
-    countsToAdd.iteration = 1;
-  } else if (itemDueDateTime < todayEnds) {
-    itemClass = "todaytask";
-    countsToAdd.todo = 1;
-    countsToAdd.today = 1;
-    countsToAdd.iteration = 1;
-  } else {
-    countsToAdd.future = 1;
-    countsToAdd.iteration = 1;
-  }
-
-  return { itemClass, countsToAdd };
-}
-
-/**
- * Parse scrum points from card name.
- * Looks for pattern like "(3/5)" or "(done/total)".
- * Returns {done, total} or null if not found.
- */
-function parseScrumPoints(cardName) {
-  const matches = cardName.match(SCRUM_POINTS_REGEX);
-
-  if (!matches) return null;
-
-  return {
-    done: matches[3] !== null ? +matches[3] : null,
-    total: matches[5] !== null ? +matches[5] : null,
-  };
 }
 
 /**
@@ -426,12 +358,7 @@ function updateStatusDisplay() {
 
 function loadCards(strMsg) {
   // Reset counters and state
-  taskCountTodo = 0;
-  taskCountLate = 0;
-  taskCountToday = 0;
-  taskCountFuture = 0;
-  taskCountIteration = 0;
-  scrum = JSON.parse(JSON.stringify(scrumInit));
+  resetCounters();
   listStatus = {};
   $("#list").html("");
   $("#list-status").html("");
@@ -477,26 +404,11 @@ function loadCards(strMsg) {
         const scrumData = scrumPoints ? parseScrumPoints(item.name) : null;
         accumulateCounts(countsToAdd, scrumData, timeWindows, itemDueDateTime);
 
-        // Add list to status filter if not already added
-        var listName = getListName(item.idList);
-        var listNameSlug = registerListStatus(item.idList, listName);
+        var board = getTodoBoard(item.idBoard);
 
-        var daysLate = calcDaysLate(itemDueDate);
+        renderTodoCard(item, board, itemClass, itemDueDate);
 
-        var board = {
-          id: item.idBoard,
-          name: getBoardName(item.idBoard),
-        };
-
-        $("#list").append(buildCardHTML(item, board, itemClass, listName, listNameSlug, itemDueDate, daysLate));
-
-        const $bb = $(".card[data-boardid='" + board.id + "'] .card-body");
-        printBoardListItem(null, board, {
-          total: $bb.length,
-          late: $bb.filter(".latetask").length,
-          today: $bb.filter(".todaytask").length,
-          future: $bb.not(".latetask").not(".todaytask").length
-        }, { showReload: true });
+        printBoardListItem(null, board, countBoardCards(board.id), { showReload: true });
         sortCardsDOM($("#list-boards").children(), "DESC");
       });
 

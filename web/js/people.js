@@ -37,30 +37,15 @@ function loadCards(strMsg, personId) {
       });
 
       todoTasks.sort(function (a, b) {
-        var dateA = new Date(a.due);
-        var dateB = new Date(b.due);
         return a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
       });
 
       $("#msg").append(": " + todoTasks.length + " tasks");
-      var today = new Date();
-      var futureDay = new Date(
-        new Date().setDate(new Date().getDate() + noFutureDays)
-      );
+      var timeWindows = createTimeWindows();
 
       $.each(todoTasks, function (id, item) {
         var itemDueDate = new Date(item.due);
-        var itemClass = "";
-
-        if (itemDueDate.getTime() > futureDay.getTime()) {
-          itemClass = itemClass + "futuretask";
-        }
-        if (
-          itemDueDate.getTime() === today.getTime() ||
-          itemDueDate.getTime() < today.getTime()
-        ) {
-          itemClass = itemClass + "todaytask";
-        }
+        var itemClass = classifyTask(itemDueDate.getTime(), timeWindows).itemClass;
 
         var listName = getListName(item.idList);
         var list = {
