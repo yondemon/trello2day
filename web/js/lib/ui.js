@@ -1,21 +1,21 @@
 // Pintado del DOM: tarjetas, listas de tableros, filtros y estado.
 
 function updateListStatus(idList, slug, name) {
-  const check = $(`li.listStatus-${slug}`);
+  const check = $(`li.listStatus-${CSS.escape(slug)}`);
   if (check.length > 0) {
-    $(`li.listStatus-${idList}`).remove();
+    $(`li.listStatus-${CSS.escape(idList)}`).remove();
   } else {
-    $(`li.listStatus-${idList}`)
+    $(`li.listStatus-${CSS.escape(idList)}`)
       .addClass(`listStatus-${slug}`)
       .removeClass(`listStatus-${idList}`);
 
-    $(`li.listStatus-${slug} input[type="checkbox"]`).data("slug", slug);
-    $(`li.listStatus-${slug} .list-name`).text(name);
+    $(`li.listStatus-${CSS.escape(slug)} input[type="checkbox"]`).data("slug", slug);
+    $(`li.listStatus-${CSS.escape(slug)} .list-name`).text(name);
   }
 }
 
 function updateCardsList(idList, slug, name) {
-  $(`li.card[data-listid="${idList}"]`)
+  $(`li.card[data-listid="${CSS.escape(idList)}"]`)
     .data("listslug", slug)
     .attr("data-listslug", slug);
 }
@@ -30,7 +30,7 @@ function applyBoardColor($cards, prefs) {
 }
 
 function colorCardByBoard(board) {
-  applyBoardColor($(`.card[data-boardid=${board.id}]`), board.prefs);
+  applyBoardColor($(`.card[data-boardid="${CSS.escape(board.id)}"]`), board.prefs);
 }
 
 // Mostrar/ocultar con la propiedad hidden y la clase show. No se usa

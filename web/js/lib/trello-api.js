@@ -150,7 +150,7 @@ function getBoardData(idBoard) {
 
       colorCardByBoard(boardFound);
 
-      $(`.board-${idBoard}`).text(boardFound.name);
+      $(`.board-${CSS.escape(idBoard)}`).text(boardFound.name);
 
       return board[idBoard];
     });

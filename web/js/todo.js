@@ -30,7 +30,7 @@ function registerListStatus(idList, listName) {
     if (list[idList] && !list[idList].loading) {
       // Nombre ya conocido: un único filtro por slug (las listas con el mismo
       // nombre en distintos tableros se agrupan, como hace updateListStatus).
-      if ($(`li.listStatus-${slug}`).length === 0) {
+      if ($(`li.listStatus-${CSS.escape(slug)}`).length === 0) {
         appendStatusList(slug, slug, listName);
       }
     } else {
@@ -76,7 +76,7 @@ function printBoardCounts(boardCounts) {
 }
 
 function countBoardCards(boardId) {
-  const $bb = $("li.card[data-boardid='" + boardId + "'] .card-body");
+  const $bb = $(`li.card[data-boardid="${CSS.escape(boardId)}"] .card-body`);
   return {
     total: $bb.length,
     late: $bb.filter(".latetask").length,
@@ -96,14 +96,14 @@ function resetCounters() {
 
 function reloadBoard(boardId) {
   const listIds = new Set();
-  $("li.card[data-boardid='" + boardId + "']").each(function () {
+  $(`li.card[data-boardid="${CSS.escape(boardId)}"]`).each(function () {
     listIds.add(String($(this).data("listid")));
   });
   listIds.forEach(function (listId) {
     $(".listStatus-" + listId).remove();
     delete listStatus[listId];
   });
-  $("li.card[data-boardid='" + boardId + "']").remove();
+  $(`li.card[data-boardid="${CSS.escape(boardId)}"]`).remove();
 
   Trello.get(
     "/boards/" + boardId + "/cards/open?fields=" + CARD_FIELDS,
