@@ -58,7 +58,7 @@ function getListName(idList) {
     return list[idList].name;
   } else {
 
-    list[idList] = "-"; // Lo creamos para solo pedirlo una vez
+    list[idList] = { name: "-", loading: true }; // Lo creamos para solo pedirlo una vez
     $.when(Trello.lists.get(idList)).then(function (data) {
 
       list[idList] = data;
@@ -74,7 +74,7 @@ function getListName(idList) {
 
       return list[idList].name;
     });
-    return "-";
+    return list[idList].name;
   }
 }
 
@@ -124,7 +124,6 @@ function loadTeam() {
   if (typeof organization !== "undefined") {
     Trello.get(
       `/organizations/${organization}/members/all`,
-      //{ fields: "id,fullName", },
       function (data) {
 
         const optmember = $("#opt-member");
@@ -141,13 +140,6 @@ function loadTeam() {
     $("#msg").text("NO TEAM (organization undefined)");
     loadOrganizations();
   }
-}
-
-function printCards(data) {
-  $("#msg").html("OK");
-  data.each(function (item) {
-    $("$list").append("" + item);
-  });
 }
 
 function getBoardName(idBoard) {
@@ -168,14 +160,16 @@ function colorCardByBoard(board) {
 }
 
 function getBoardData(idBoard) {
-  const boardFound = findObjectByAttribute(board, "id", idBoard);
+  const cached = board[idBoard];
+  if (cached && cached.loading) return null;
+  const boardFound = cached || findObjectByAttribute(board, "id", idBoard);
   if (boardFound !== false) {
     colorCardByBoard(boardFound);
 
     return boardFound;
   } else {
 
-    board[idBoard] = "-"; // Lo creamos para solo pedirlo una vez
+    board[idBoard] = { name: "-", loading: true }; // Lo creamos para solo pedirlo una vez
     $.when(Trello.boards.get(idBoard)).then(function (boardFound) {
       board[idBoard] = boardFound;
 
@@ -212,11 +206,7 @@ function getCardsFromList(listId) {
   Trello.get(
     `/lists/${listId}/cards`,
     function (data) {
-      let cards = [];
-      $.each(data, function (id, item) {
-        cards.push(item);
-      });
-
+      const cards = data.slice();
       sortCards(cards);
       dfd.resolve(cards);
     },
@@ -235,14 +225,12 @@ function getNamedListFromBoard(boardId, name, cards = false) {
   Trello.get(
     `/boards/${boardId}/lists${cards ? "?cards=open" : ""}`,
     function (data) {
-      let found = false;
-      $.each(data, function (id, item) {
-        if (item.name.toLowerCase() === name.toLowerCase()) {
-          dfd.resolve(item);
-          found = true;
-        }
-      });
-      if (!found) {
+      const found = data.find(
+        (item) => item.name.toLowerCase() === name.toLowerCase()
+      );
+      if (found) {
+        dfd.resolve(found);
+      } else {
         dfd.reject("List '" + name + "' not found on board " + boardId);
       }
     },
@@ -316,18 +304,6 @@ const sortCards = (cards) => {
   });
 };
 
-const sortTasks = () => {
-  tasks.sort((a, b) => {
-    const dateA = new Date(a.dateLastActivity);
-    const dateB = new Date(b.dateLastActivity);
-    return a.dateLastActivity < b.dateLastActivity
-      ? -1
-      : a.dateLastActivity > b.dateLastActivity
-      ? 1
-      : 0;
-  });
-};
-
 const sortCardsDOM = (cardsList, order = "ASC") => {
   cardsList.sortDomElements(function (a, b) {
     const dataA = parseInt($(a).data("sortkey"));
@@ -335,11 +311,9 @@ const sortCardsDOM = (cardsList, order = "ASC") => {
     switch (order) {
       case "DESC":
         return dataA > dataB ? -1 : dataA < dataB ? 1 : 0;
-        break;
       case "ASC":
       default:
         return dataA < dataB ? -1 : dataA > dataB ? 1 : 0;
-        break;
     }
   });
 };
@@ -406,25 +380,13 @@ function getCorrectTextColor(hex) {
     Color brightness is determined by the following formula: 
     ((Red value X 299) + (Green value X 587) + (Blue value X 114)) / 1000
     */
-  threshold = 130; /* about half of 256. Lower threshold equals more dark text on dark background  */
-  hRed = hexToR(hex);
-  hGreen = hexToG(hex);
-  hBlue = hexToB(hex);
+  const threshold = 130; /* about half of 256. Lower threshold equals more dark text on dark background  */
+  const rgb = parseInt(hex.charAt(0) == "#" ? hex.substring(1, 7) : hex.substring(0, 6), 16);
+  const hRed = (rgb >> 16) & 255;
+  const hGreen = (rgb >> 8) & 255;
+  const hBlue = rgb & 255;
 
-  function hexToR(h) {
-    return parseInt(cutHex(h).substring(0, 2), 16);
-  }
-  function hexToG(h) {
-    return parseInt(cutHex(h).substring(2, 4), 16);
-  }
-  function hexToB(h) {
-    return parseInt(cutHex(h).substring(4, 6), 16);
-  }
-  function cutHex(h) {
-    return h.charAt(0) == "#" ? h.substring(1, 7) : h;
-  }
-
-  cBrightness = (hRed * 299 + hGreen * 587 + hBlue * 114) / 1000;
+  const cBrightness = (hRed * 299 + hGreen * 587 + hBlue * 114) / 1000;
 
   return cBrightness > threshold ? "#000000" : "#ffffff";
 }
@@ -578,7 +540,7 @@ function loadCardsFromNamedList(colName, renderFn, onComplete) {
     .fail(function (error) {
       console.error("Error loading boards:", error);
       setStatus("KO", "Error loading boards: " + error);
-      $("#msg").html("Error loading boards");
+      $("#msg").text("Error loading boards");
       if (onComplete) onComplete(false);
     });
 }
@@ -587,19 +549,19 @@ let setStatus = (status, msg = "") => {
   const statusElement = document.getElementById("status");
   switch (status) {
     case "OK":
-      statusElement.innerHTML = `OK: ${msg}`;
+      statusElement.textContent = `OK: ${msg}`;
       statusElement.className = "status status-ok";
       break;
     case "KO":
-      statusElement.innerHTML = `KO: ${msg}`;
+      statusElement.textContent = `KO: ${msg}`;
       statusElement.className = "status status-ko";
       break;
     case "WARN":
-      statusElement.innerHTML = `WARNING: ${msg}`;
+      statusElement.textContent = `WARNING: ${msg}`;
       statusElement.className = "status status-warn";
       break;
     default:
-      statusElement.innerHTML = `ERROR: ${status}`;
+      statusElement.textContent = `ERROR: ${status}`;
       statusElement.className = "status status-error";
       break;
   }

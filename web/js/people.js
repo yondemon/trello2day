@@ -86,7 +86,7 @@ function loadCards(strMsg, personId) {
     },
     function (msg) {
       console.log("ERROR getting");
-      $("#msg").html("Error " + msg);
+      $("#msg").text("Error " + msg);
       setStatus("KO", "Error " + msg);
     }
   );

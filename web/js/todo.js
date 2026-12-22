@@ -2,6 +2,7 @@ let taskCountTodo = 0;
 let taskCountLate = 0;
 let taskCountToday = 0;
 let taskCountFuture = 0;
+let taskCountIteration = 0;
 
 let scrumInit = {
   today: {
@@ -211,7 +212,7 @@ function checkWritePermission() {
   );
 }
 
-$.getScript("https://api.trello.com/1/client.js?key=" + trellokey, function () {
+$.getScript("https://trello.com/1/client.js?key=" + trellokey, function () {
   console.log("Trello Client Script loaded.");
 
   authorizeTrello();
@@ -505,7 +506,7 @@ function loadCards(strMsg) {
     },
     function (msg) {
       console.log("ERROR getting");
-      $("#msg #text").html("Error " + msg);
+      $("#msg #text").text("Error " + msg);
       setStatus("KO", "Error " + msg);
     }
   );
