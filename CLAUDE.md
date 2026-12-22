@@ -28,7 +28,7 @@ There are no build, lint, or test steps — this is a static client-side app wit
 
 Every HTML page loads, in this order: `jquery-4.1.0.min.js`, `config.js`, `lib/util.js`, `lib/classify.js`, `lib/trello-api.js`, `lib/ui.js`, `lib/page.js`, `trello2day.js`, and finally its page script.
 
-- **`config.js`** — Trello API key and constants (`noFutureDays`, `scrumPoints`, `enablePostpone`, `organization`, `ALERT_THRESHOLD`, `BACKLOG_ALERT_THRESHOLD`, `COL_INBOX`, `COL_WAITING`, `COL_BACKLOG`, `BOARD_NAME_MAX_LENGTH`). This file is `.gitignore`d; each user creates their own from `config.js.dist`.
+- **`config.js`** — Trello API key and constants (`noFutureDays`, `scrumPoints`, `enablePostpone`, `organization`, `mockOnlyLocalhost`, `ALERT_THRESHOLD`, `BACKLOG_ALERT_THRESHOLD`, `COL_INBOX`, `COL_WAITING`, `COL_BACKLOG`, `BOARD_NAME_MAX_LENGTH`). This file is `.gitignore`d; each user creates their own from `config.js.dist`.
 - **`lib/util.js`** — pure helpers: `slugify`, `formatDate`, `escapeHtml`, `titleAttr`, `truncateName`, `getCorrectTextColor`, `findObjectByAttribute`.
 - **`lib/classify.js`** — `classifyTask`, `createTimeWindows`, `calcDaysLate` (late / today / future) and `parseScrumPoints`.
 - **`lib/trello-api.js`** — Trello OAuth (`authorizeTrello`), board/list fetching (`getMyBoards`, `loadBoards`, `getNamedListFromBoard(board, name, cards, cardFields)`, `loadTeam`) and the `board` / `list` caches.
@@ -60,6 +60,7 @@ var trellokey = 'YOUR_API_KEY';
 var noFutureDays = 7;
 var scrumPoints = 1;
 var enablePostpone = 1;          // show the +7d button (needs write permission)
+var mockOnlyLocalhost = 1;       // optional: allow ?mock=1 only on localhost
 // var organization = 'myteam';  // optional: fixes the Team used by people.html
 var ALERT_THRESHOLD = 10;
 var BACKLOG_ALERT_THRESHOLD = 20;

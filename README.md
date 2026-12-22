@@ -22,6 +22,9 @@ Rename config.js.dist and write your Trello API KEY.
 
 # Options
 
+## Restrict the mock to localhost
+Set `mockOnlyLocalhost = 1` in `config.js` to make `?mock=1` work only on `localhost`, `127.0.0.1` and `[::1]`. On any other host the parameter is ignored (with a console warning) and the real Trello client is used. Without the option, the mock works on every host.
+
 ## Postpone cards
 Set `enablePostpone = 1` in `config.js` to show a `+7d` button on each card of the main page. It needs write permission on your Trello token: the app asks you to re-authorize when it is missing.
 

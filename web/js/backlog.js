@@ -31,8 +31,11 @@ function loadBacklogs() {
             }
           })
           .fail((error) => {
-            // Backlog list not found on this board - skip and continue
-            console.warn(`${COL_BACKLOG} list not found on board ${board.id}`);
+            // Backlog list not found on this board (normal): skip and continue.
+            // Any other failure is a real error and is logged.
+            if (typeof error !== "string") {
+              console.error(`Error loading ${COL_BACKLOG} from board ${board.id}:`, error);
+            }
             completedBoards++;
             if (completedBoards === pendingBoards) {
               setStatus("OK", "Backlogs loaded");

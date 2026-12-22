@@ -4,6 +4,7 @@ const noFutureDays = 14;
 const scrumPoints = 1;
 const enablePostpone = 1;           // Show the +7d button on cards (needs Trello write permission)
 // const organization = 'myteam';   // Optional: fixes the Team used by people.html
+const mockOnlyLocalhost = 1;        // Allow ?mock=1 only on localhost (leave it out to allow it anywhere)
 
 const COL_INBOX = "INBOX";
 const COL_WAITING = "Waiting";

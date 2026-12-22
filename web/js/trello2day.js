@@ -42,9 +42,11 @@ function loadCardsFromNamedList(colName, renderFn, onComplete) {
             checkComplete();
           })
           .fail((error) => {
-            console.warn(`${colName} list not found on board ${board.id}`);
             if (typeof error === "string") {
+              // Lista no encontrada: es normal, se muestra en "— sin … —".
               missingBoards.push(board);
+            } else {
+              console.error(`Error loading ${colName} from board ${board.id}:`, error);
             }
             checkComplete();
           });
