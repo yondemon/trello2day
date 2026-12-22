@@ -145,12 +145,23 @@ function getBoardData(idBoard) {
   }
 }
 
+// Las listas vienen dentro de cada tablero: se guardan en la caché de listas
+// para no pedirlas una a una con getListName().
+function cacheListsFromBoards(boards) {
+  boards.forEach((b) => {
+    (b.lists || []).forEach((l) => {
+      if (!list[l.id] || list[l.id].loading) list[l.id] = { id: l.id, name: l.name };
+    });
+  });
+}
+
 function getMyBoards() {
   const dfd = jQuery.Deferred();
   Trello.get(
-    "/members/me/boards?fields=all&list=true&list_fields=all&filter=open",
+    "/members/me/boards?fields=all&lists=open&list_fields=id,name&filter=open",
     function (data) {
       board = data;
+      cacheListsFromBoards(data);
       dfd.resolve(data);
     },
     function (error) {

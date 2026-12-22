@@ -149,6 +149,7 @@ function renderCard(card, board, options = {}) {
   if (list) {
     $card.addClass(`list-${list.slug}`);
     $card.attr("data-listid", list.id);
+    $card.attr("data-listslug", list.slug);
   }
 
   // Build header

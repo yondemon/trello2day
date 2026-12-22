@@ -18,6 +18,7 @@
     l3: { id: "l3", name: typeof COL_INBOX !== "undefined" ? COL_INBOX : "Inbox" },
     l4: { id: "l4", name: typeof COL_WAITING !== "undefined" ? COL_WAITING : "Waiting" },
     l5: { id: "l5", name: typeof COL_BACKLOG !== "undefined" ? COL_BACKLOG : "Backlog" },
+    l6: { id: "l6", name: "Fuera de tableros" }, // no sale en boards: se pide con /lists/ID
   };
 
   // id de 24 hex: los 8 primeros son la fecha de creación (segundos).
@@ -34,7 +35,7 @@
   card(1, "l1", "b1", iso(-3), "Tarea vencida (2/5)");
   card(2, "l1", "b1", iso(0.0001), 'Tarea de hoy <script>window.__xss=1</script> (1/3)');
   card(3, "l2", "b2", iso(2), "Tarea próxima");
-  card(4, "l2", "b2", iso(30), "Tarea futura lejana (0/2)");
+  card(4, "l6", "b2", iso(30), "Tarea futura lejana (0/2)");
   card(5, "l3", "b1", null, "Inbox sin fecha <b>negrita</b>");
   card(6, "l3", "b1", iso(-1), "Inbox vencida");
   card(7, "l4", "b1", null, "Esperando respuesta");
@@ -42,7 +43,7 @@
   [9, 10, 11].forEach((n) => card(n, "l5", "b1", null, "Backlog " + n));
 
   const listsOf = (boardId) => {
-    const ids = { b1: ["l3", "l4", "l5"], b2: ["l3", "l4"], b3: [] }[boardId] || [];
+    const ids = { b1: ["l1", "l3", "l4", "l5"], b2: ["l2", "l3", "l4"], b3: [] }[boardId] || [];
     return ids.map((id) => ({
       ...lists[id],
       cards: cards.filter((c) => c.idList === id && c.idBoard === boardId),
@@ -50,7 +51,7 @@
   };
 
   const routes = [
-    [/^\/members\/me\/boards/, () => boards.map((b) => ({ ...b, lists: listsOf(b.id) }))],
+    [/^\/members\/me\/boards/, () => boards.map((b) => ({ ...b, lists: listsOf(b.id).map(({ cards, ...l }) => l) }))],
     [/^\/members\/me\/cards\/visible/, () => cards.filter((c) => c.due)],
     [/^\/members\/me\/organizations/, () => [{ id: "o1", name: "org", displayName: "Organización" }]],
     [/^\/organizations\/[^/]+\/members\/all/, () => [{ id: "m1", fullName: "Ana" }, { id: "m2", fullName: "Luis" }]],
@@ -60,6 +61,9 @@
     [/^\/tokens\//, () => ({ permissions: [{ write: true }] })],
     [/^\/members\/\w+\?cards=open/, () => ({ cards: cards.filter((c) => c.due) })],
   ];
+
+  // Registro de llamadas, útil para contar peticiones desde la consola o en pruebas.
+  const calls = (window.__trelloCalls = []);
 
   window.Trello = {
     authorize(opts) {
@@ -74,6 +78,7 @@
         err = ok;
         ok = params;
       }
+      calls.push(url);
       for (const [re, fn] of routes) {
         const m = url.match(re);
         if (m) return setTimeout(() => ok(JSON.parse(JSON.stringify(fn(m)))), 10);
@@ -82,12 +87,23 @@
       if (err) setTimeout(() => err({ status: 404 }), 10);
     },
     put(url, data, ok) {
+      calls.push("PUT " + url);
       const m = url.match(/^\/cards\/(\w+)/);
       const c = m && cards.find((x) => x.id === m[1]);
       if (c && data.due) c.due = data.due;
       setTimeout(() => ok && ok(c || {}), 10);
     },
-    lists: { get: (id) => $.Deferred().resolve(lists[id]).promise() },
-    boards: { get: (id) => $.Deferred().resolve(boards.find((b) => b.id === id)).promise() },
+    lists: {
+      get: (id) => {
+        calls.push("/lists/" + id);
+        return $.Deferred().resolve(lists[id]).promise();
+      },
+    },
+    boards: {
+      get: (id) => {
+        calls.push("/boards/" + id);
+        return $.Deferred().resolve(boards.find((b) => b.id === id)).promise();
+      },
+    },
   };
 })();

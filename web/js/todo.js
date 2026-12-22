@@ -24,11 +24,20 @@ let listStatus = {};
 
 function registerListStatus(idList, listName) {
   if (typeof listName === "undefined") return "";
+  const slug = slugify(listName);
   if (!listStatus[idList]) {
-    appendStatusList(idList, slugify(listName), listName);
     listStatus[idList] = true;
+    if (list[idList] && !list[idList].loading) {
+      // Nombre ya conocido: un único filtro por slug (las listas con el mismo
+      // nombre en distintos tableros se agrupan, como hace updateListStatus).
+      if ($(`li.listStatus-${slug}`).length === 0) {
+        appendStatusList(slug, slug, listName);
+      }
+    } else {
+      appendStatusList(idList, slug, listName);
+    }
   }
-  return "list-" + slugify(listName);
+  return "list-" + slug;
 }
 
 function renderTodoCard(item, board, itemClass, itemDueDate) {
